@@ -1,0 +1,33 @@
+# Copyright 2026 Juan S. Cely G.
+# Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Sources needed by pilotaro_easyfleet. From the workspace root:
+#   vcs import src < src/pilotaro_easyfleet/thirdparty.repos
+repositories:
+  # Autopilot (multirotors and underwater vehicles) with the x500 drone and its Gazebo launches
+  pilotaro:
+    type: git
+    url: https://github.com/juanscelyg/pilotaro.git
+    version: rolling
+  # Search and rescue worlds, among them disaster_nathan_benderson_park_world
+  disaster_world:
+    type: git
+    url: https://github.com/juanscelyg/disaster_world.git
+    version: main
+  # Fleet framework: capabilities, action interfaces and BT nodes (CallNavigation...)
+  ThirdParty/EasyFleet:
+    type: git
+    url: https://github.com/EasyNavigation/EasyFleet.git
+    version: rolling

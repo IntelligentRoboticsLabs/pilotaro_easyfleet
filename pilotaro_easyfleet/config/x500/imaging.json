@@ -1,0 +1,40 @@
+{
+  "name": "imaging",
+  "display_name": "Take a picture",
+  "description": "Saves one image of a camera of the drone as PNG, with the pose and GPS fix of the moment. The tree (behavior_trees/take_picture.xml) checks that the drone is hovering first.",
+  "action": {
+    "name": "/x500/imaging",
+    "type": "pilotaro_easyfleet_interfaces/action/Imaging",
+    "goal": {
+      "camera": "string - one of the cameras parameter (camera_down, camera_front).",
+      "label": "string - used in the file name."
+    },
+    "feedback": {},
+    "result": {
+      "error_code": "uint16 - 0 SUCCESS, 1 REJECTED, 2 ABORTED, 3 CANCELED, 4 TIMEOUT.",
+      "error_msg": "string - why it failed, empty on success.",
+      "image_path": "string - saved picture.",
+      "pose": "geometry_msgs/PoseStamped",
+      "fix": "sensor_msgs/NavSatFix"
+    }
+  },
+  "requirements": [
+    "The drone is hovering (LOITER or OFFBOARD).",
+    "The camera publishes <camera>/image."
+  ],
+  "effects": [
+    "A PNG file in imaging.output_dir."
+  ],
+  "preemption": {
+    "supported": false,
+    "controlled_by_parameter": "imaging.allow_preemption"
+  },
+  "parameters": {
+    "cameras": {
+      "type": "string[]"
+    },
+    "imaging.output_dir": {
+      "type": "string"
+    }
+  }
+}

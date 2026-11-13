@@ -1,0 +1,77 @@
+# Copyright 2026 Juan S. Cely G.
+# Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Parameters of the capabilities of the x500 drone. Tree paths are relative to the share
+# folder of pilotaro_easyfleet. bt_plugins and imaging.output_dir are set by
+# launch/drone_capabilities.launch.py, since they need install or user paths.
+/**:
+  ros__parameters:
+    use_sim_time: true
+    cameras: ["camera_down", "camera_front"]
+
+    flight:
+      allow_preemption: false
+      commands: ["takeoff", "land", "loiter", "arm", "disarm"]
+      trees:
+        takeoff: "behavior_trees/flight_takeoff.xml"
+        land: "behavior_trees/flight_land.xml"
+        loiter: "behavior_trees/flight_loiter.xml"
+        arm: "behavior_trees/flight_arm.xml"
+        disarm: "behavior_trees/flight_disarm.xml"
+
+    navigation:
+      allow_preemption: true
+      tree: "behavior_trees/navigate.xml"
+      # Waypoints and cruise altitude are absolute z in the odometry (world) frame. In
+      # disaster_nathan_benderson_park_world the ground of the town is at z ~ 4.6, so
+      # z = 4.6 + height over the ground. The cruise is above every building.
+      cruise_altitude: 49.6
+      waypoint_ids: ["home", "rescue_randy_2", "rescue_randy_sitting_5", "rescue_randy",
+                     "rescue_randy_3"]
+      waypoints:
+        home:
+          frame_id: "odom"
+          x: -120.0
+          y: 950.0
+          z: 7.6
+          yaw: 0.0
+        rescue_randy_2:
+          frame_id: "odom"
+          x: -119.25
+          y: 892.75
+          z: 12.6
+          yaw: -1.5708
+        rescue_randy_sitting_5:
+          frame_id: "odom"
+          x: -120.75
+          y: 837.75
+          z: 19.6
+          yaw: -1.5708
+        rescue_randy:
+          frame_id: "odom"
+          x: -65.75
+          y: 896.75
+          z: 29.6
+          yaw: 0.0
+        rescue_randy_3:
+          frame_id: "odom"
+          x: -41.75
+          y: 963.25
+          z: 44.6
+          yaw: 1.5708
+
+    imaging:
+      allow_preemption: false
+      tree: "behavior_trees/take_picture.xml"

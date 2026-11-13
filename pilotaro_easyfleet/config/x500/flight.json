@@ -1,0 +1,41 @@
+{
+  "name": "flight",
+  "display_name": "Flight commands of the pilotaro autopilot",
+  "description": "Arms, takes off, lands, loiters or disarms the drone by calling the Trigger services of pilotaro. Each command runs its own BehaviorTree.CPP tree (behavior_trees/flight_<command>.xml) built with the drone BT nodes (Arm, Disarm, Takeoff, Land, Loiter, WaitForMode...).",
+  "action": {
+    "name": "/x500/flight",
+    "type": "pilotaro_easyfleet_interfaces/action/Flight",
+    "goal": {
+      "command": "string - takeoff | land | loiter | arm | disarm. Unknown commands are rejected."
+    },
+    "feedback": {
+      "mode": "string - current autopilot mode."
+    },
+    "result": {
+      "error_code": "uint16 - 0 SUCCESS, 1 REJECTED, 2 ABORTED, 3 CANCELED, 4 TIMEOUT.",
+      "error_msg": "string - why it failed, empty on success.",
+      "mode": "string - autopilot mode when the command ended."
+    }
+  },
+  "requirements": [
+    "pilotaro runs in the same namespace (services arming, takeoff, landing, loiter; topic mode)."
+  ],
+  "effects": [
+    "takeoff: the drone hovers at the takeoff altitude (LOITER).",
+    "land: the drone is on the ground and DISARMED.",
+    "loiter: the drone holds its position."
+  ],
+  "preemption": {
+    "supported": false,
+    "controlled_by_parameter": "flight.allow_preemption"
+  },
+  "parameters": {
+    "flight.commands": {
+      "type": "string[]"
+    },
+    "flight.trees.<command>": {
+      "type": "string",
+      "description": "BT XML of the command."
+    }
+  }
+}

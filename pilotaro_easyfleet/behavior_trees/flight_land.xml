@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Juan S. Cely G.
+  Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+  Licensed under the Apache License, Version 2.0
+
+  flight/land: land where the drone is and wait for the touchdown (the autopilot disarms).
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <Land/>
+      <WaitForMode mode="DISARMED" timeout="180"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

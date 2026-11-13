@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Juan S. Cely G.
+  Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+  Licensed under the Apache License, Version 2.0
+
+  navigation: climb in place to the cruise altitude, fly over the goal, descend to it and
+  hold it. "goal" and "cruise_altitude" come from the navigation capability. To move to
+  option B, replace the transit FlyTo with an EasyNav-based node.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <FlyTo name="climb" goal="{goal}" use_goal_xy="false" altitude="{cruise_altitude}"/>
+      <FlyTo name="transit" goal="{goal}" altitude="{cruise_altitude}"/>
+      <FlyTo name="descend" goal="{goal}"/>
+      <Loiter/>
+    </Sequence>
+  </BehaviorTree>
+</root>

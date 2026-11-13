@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>pilotaro_easyfleet</name>
+  <version>0.0.0</version>
+  <description>
+    EasyFleet capabilities of a pilotaro drone (flight, navigation, imaging), each one running
+    a BehaviorTree.CPP tree built with the drone BT nodes, plus the mission runner.
+  </description>
+
+  <maintainer email="juanscelyg@gmail.com">Juan S. Cely G.</maintainer>
+
+  <license>Apache License 2.0</license>
+
+  <author>Juan S. Cely G.</author>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>ament_index_cpp</depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_action</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>lifecycle_msgs</depend>
+  <depend>behaviortree_cpp</depend>
+  <depend>nlohmann-json-dev</depend>
+  <depend>cv_bridge</depend>
+  <depend>libopencv-dev</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>nav_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>pilotaro_easyfleet_interfaces</depend>
+  <depend>easyfleet_core</depend>
+  <depend>easyfleet_interfaces</depend>
+  <depend>easyfleet_bt_nodes</depend>
+  
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>pilotaro</exec_depend>
+  <exec_depend>pilotaro_gazebo</exec_depend>
+  <exec_depend>disaster_world</exec_depend>
+  <exec_depend>easyfleet_tools</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

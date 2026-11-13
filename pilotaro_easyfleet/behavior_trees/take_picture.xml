@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Juan S. Cely G.
+  Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+  Licensed under the Apache License, Version 2.0
+
+  imaging: take a picture if the drone is hovering. "camera", "label" and "output_dir" come
+  from the imaging capability, which returns "image_path", "pose" and "fix".
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <IsMode mode="LOITER|OFFBOARD"/>
+      <TakePicture camera="{camera}" label="{label}" output_dir="{output_dir}"
+                   image_path="{image_path}" pose="{pose}" fix="{fix}"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

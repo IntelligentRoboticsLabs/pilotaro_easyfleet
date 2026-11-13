@@ -1,0 +1,46 @@
+{
+  "name": "navigation",
+  "display_name": "Fly to a 3D waypoint",
+  "description": "Flies the drone to a named waypoint (parameters_json {\"goal_id\": \"<id>\"}, what CallNavigation sends) or to target_pose. Unlike the EasyNav backend, z is honoured. The tree (behavior_trees/navigate.xml) climbs in place to the cruise altitude, flies over the goal, descends to it and loiters.",
+  "action": {
+    "name": "/x500/navigation",
+    "type": "easyfleet_interfaces/action/Navigation",
+    "goal": {
+      "parameters_json": "string - {\"goal_id\": \"<id>\"} with one of navigation.waypoint_ids.",
+      "target_pose": "geometry_msgs/PoseStamped - used when there is no goal_id, in the odometry frame."
+    },
+    "feedback": {
+      "current_pose": "geometry_msgs/PoseStamped - drone pose.",
+      "distance_remaining": "float32 - 3D distance to the goal."
+    },
+    "result": {
+      "error_code": "uint16 - 0 SUCCESS, 1 REJECTED, 2 ABORTED, 3 CANCELED, 4 TIMEOUT.",
+      "error_msg": "string - why it failed, empty on success.",
+      "final_pose": "geometry_msgs/PoseStamped - drone pose at the end."
+    }
+  },
+  "requirements": [
+    "The drone is flying (flight/takeoff).",
+    "pilotaro accepts offboard/pose setpoints."
+  ],
+  "effects": [
+    "The drone hovers at the goal (LOITER)."
+  ],
+  "preemption": {
+    "supported": true,
+    "controlled_by_parameter": "navigation.allow_preemption"
+  },
+  "parameters": {
+    "navigation.waypoint_ids": {
+      "type": "string[]"
+    },
+    "navigation.waypoints.<id>.{frame_id,x,y,z,yaw}": {
+      "type": "double"
+    },
+    "navigation.cruise_altitude": {
+      "type": "double",
+      "unit": "m",
+      "description": "Absolute transit z."
+    }
+  }
+}
