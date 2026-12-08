@@ -31,3 +31,23 @@ repositories:
     type: git
     url: https://github.com/EasyNavigation/EasyFleet.git
     version: rolling
+  # Navigation framework: the EasyNav backend of the navigation (drone_capabilities_easynav)
+  ThirdParty/EasyNavigation:
+    type: git
+    url: https://github.com/EasyNavigation/EasyNavigation.git
+    version: rolling
+  # EasyNav plugins: the NavMap maps manager and planner and the simple controller of the transit
+  ThirdParty/easynav_plugins:
+    type: git
+    url: https://github.com/EasyNavigation/easynav_plugins.git
+    version: rolling
+  # NavMap: the map of the transit (navmap_core, navmap_ros) and pointcloud_to_navmap (navmap_tools)
+  ThirdParty/NavMap:
+    type: git
+    url: https://github.com/EasyNavigation/NavMap.git
+    version: rolling
+  # Tracing library used by EasyNav
+  ThirdParty/yaets:
+    type: git
+    url: https://github.com/fmrico/yaets.git
+    version: rolling

@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-#include "ament_index_cpp/get_package_share_directory.hpp"
+#include "pilotaro_easyfleet/PackageShare.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/lifecycle_node.hpp"
@@ -68,7 +68,7 @@ int main(int argc, char ** argv)
   const auto names = config_node->declare_parameter("capabilities", std::vector<std::string>());
   const auto config_subdir = config_node->declare_parameter("config_subdir", std::string());
   const std::filesystem::path config_dir =
-    std::filesystem::path(ament_index_cpp::get_package_share_directory("pilotaro_easyfleet")) /
+    pilotaro_easyfleet::get_package_share_path("pilotaro_easyfleet") /
     "config" / config_subdir;
 
   std::vector<LifecycleNodePtr> nodes;

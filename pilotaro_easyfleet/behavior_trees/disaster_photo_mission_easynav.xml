@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Juan S. Cely G.
+  Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+  Licensed under the Apache License, Version 2.0
+
+  Mission for disaster_nathan_benderson_park_world with EasyNav at low altitude
+  (drone_capabilities_easynav.launch.py): take off, fly through the town at 10 m over the
+  ground to each of the four victims, climb to 50 m over it to take its picture, come down and
+  go on (waypoints in config/x500/capabilities_easynav_params.yaml), come back and land. Each
+  leaf calls a capability of the drone through EasyFleet.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <CallFlight robot="{robot}" command="takeoff"/>
+      <CallNavigation robot="{robot}" goal_id="rescue_randy_2"/>
+      <CallImaging robot="{robot}" camera="camera_down" label="1_rescue_randy_2_50m"/>
+      <CallNavigation robot="{robot}" goal_id="rescue_randy_sitting_5"/>
+      <CallImaging robot="{robot}" camera="camera_down" label="2_rescue_randy_sitting_5_50m"/>
+      <CallNavigation robot="{robot}" goal_id="rescue_randy"/>
+      <CallImaging robot="{robot}" camera="camera_down" label="3_rescue_randy_50m"/>
+      <CallNavigation robot="{robot}" goal_id="rescue_randy_3"/>
+      <CallImaging robot="{robot}" camera="camera_down" label="4_rescue_randy_3_50m"/>
+      <CallNavigation robot="{robot}" goal_id="home"/>
+      <CallFlight robot="{robot}" command="land"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

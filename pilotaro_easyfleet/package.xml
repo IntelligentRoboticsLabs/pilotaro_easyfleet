@@ -34,6 +34,8 @@
   <depend>easyfleet_core</depend>
   <depend>easyfleet_interfaces</depend>
   <depend>easyfleet_bt_nodes</depend>
+  <!-- EasyNav backend of the navigation (drone_capabilities_easynav.launch.py) -->
+  <depend>easynav_system</depend>
   
 
   <exec_depend>launch</exec_depend>
@@ -42,6 +44,16 @@
   <exec_depend>pilotaro_gazebo</exec_depend>
   <exec_depend>disaster_world</exec_depend>
   <exec_depend>easyfleet_tools</exec_depend>
+  <exec_depend>easynav_sensors</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>navmap_tools</exec_depend>
+  <exec_depend>navmap_ros_interfaces</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>easynav_navmap_maps_manager</exec_depend>
+  <exec_depend>easynav_navmap_planner</exec_depend>
+  <exec_depend>easynav_simple_controller</exec_depend>
+  <exec_depend>easynav_recovery</exec_depend>
 
   <test_depend>ament_cmake_gtest</test_depend>
 

@@ -1,0 +1,132 @@
+# Copyright 2026 Juan S. Cely G.
+# Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# EasyNav (easynav_system/system_main) for the low altitude transit of the x500, started by
+# launch/drone_capabilities_easynav.launch.py in the robot namespace. It plans and controls on
+# the plane of the cruise altitude only (z = 14.6, 10 m over the ground): the EasyNavTransit BT
+# node turns its cmd_vel into offboard/twist and holds the altitude.
+#
+# - Localization: the ground truth odometry of the drone (/x500/odometry, frame x500/odom)
+#   goes straight into robot_pose through the odometry sensor; there is no localizer plugin.
+# - Map: a NavMap that is a horizontal plane 2.5 m below the cruise altitude (z = 12.1 for a
+#   cruise at 14.6). The launch makes it when it starts and sets navmap.package and
+#   navmap.navmap_path_file (see drone_capabilities_easynav.launch.py), so it always follows
+#   the cruise altitude. It must contain every start and goal: it covers (-180, 780) to
+#   (20, 1020). Nothing is known in advance: the obstacles come from the Ouster
+#   OS1-32 (/x500/os1/points). Every point within max_range that rises above the plane is an
+#   obstacle (walls, roofs over 7.5 m, trees, the water towers); the ground and the low roofs
+#   are below it. The obstacles are remembered (log-odds), and inflated by the size of the drone.
+# - Frames: EasyNav's map frame is the odometry frame, so goals use x500/odom. tf_prefix
+#   would also prefix the map frame, so the names are given in full. With another robot
+#   name, change the x500/ prefixes (the frame of the NavMap follows the robot argument of
+#   the launch).
+/**:
+  ros__parameters:
+    use_sim_time: true
+
+/**/system_node:
+  ros__parameters:
+    use_real_time: false
+    rt_freq: 50.0
+    freq: 20.0
+    tf_prefix: ""
+    map_frame: x500/odom
+    odom_frame: x500/odom
+    robot_frame: x500/base_link
+    robot_footprint_frame: x500/base_link
+    world_frame: x500/odom
+    robot_geometry:
+      radius: 0.4               # rotor tips at 0.31 m
+      inscribed_radius: 1.2     # closer to an obstacle is not traversable: margin for the
+                                # attitude and the tracking error of the drone
+      height: 0.3
+    position_tolerance: 1.0     # xy; the FlyTo after the transit does the fine part
+    height_tolerance: 10000.0   # z is held by EasyNavTransit, not by EasyNav
+    angle_tolerance: 3.2        # >= pi: the final yaw is set by the FlyTo after the transit
+    allow_preempt_goal: true
+
+/**/controller_node:
+  ros__parameters:
+    controller_types: [simple]
+    use_cmd_vel_stamped: false  # geometry_msgs/Twist on <robot>/cmd_vel
+    cmd_timeout: 0.5
+    robot_limits:
+      max_linear_vel: 3.0
+      min_linear_vel: 0.0
+      max_angular_vel: 1.0
+      max_linear_acc: 1.0
+      max_linear_decel: 2.0
+      max_angular_acc: 1.0
+      max_angular_decel: 2.0
+    simple:
+      plugin: easynav_simple_controller/SimpleController
+      rt_freq: 30.0
+      look_ahead_dist: 3.0
+      tolerance_dist: 0.5
+      final_goal_angle_tolerance: 3.15
+      # vlin = linear_kp * distance - k_rot * |vrot|: a high k_rot slows down while turning.
+      # With a low one the unicycle orbits the goal (radius vlin / vrot) and never reaches it.
+      k_rot: 4.0
+
+/**/sensors_node:
+  ros__parameters:
+    forget_time: 1.0
+    sensors: [ground_truth, os1]
+    ground_truth:
+      topic: odometry
+      type: nav_msgs/msg/Odometry
+      nav_state_key: robot_pose
+    os1:                        # Ouster OS1-32, 32 x 1024 points at 10 Hz
+      topic: os1/points
+      type: sensor_msgs/msg/PointCloud2   # no group: the ObstaclesFilter reads ungrouped points
+
+/**/maps_manager_node:
+  ros__parameters:
+    map_types: [navmap]
+    navmap:
+      plugin: easynav_navmap_maps_manager/NavMapMapsManager
+      freq: 5.0
+      # package and navmap_path_file: set by the launch, the plane below the cruise altitude
+      filters: [obstacles, inflation]
+      obstacles:
+        plugin: easynav_navmap_maps_manager/NavMapMapsManager/ObstaclesFilter
+        max_range: 40.0         # m around the drone (x and y)
+        min_height: 0.1         # over the plane: z > 12.2 is an obstacle
+        max_height: 4.0         # m over the drone: higher points do not block the plane
+        downsample_resolution: 0.5
+        memory:
+          enabled: true         # the world is static: keep what is out of sight
+          clearing: true
+          decay_time: 0.0
+      inflation:
+        plugin: easynav_navmap_maps_manager/NavMapMapsManager/InflationFilter
+        inflation_radius: 5.0
+        cost_scaling_factor: 1.0
+
+/**/planner_node:
+  ros__parameters:
+    planner_types: [navmap]
+    navmap:
+      plugin: easynav_navmap_planner/AStarPlanner
+      freq: 2.0
+      cost_factor: 2.0
+      cost_weight: 5.0
+      continuous_replan: true
+      replan_hysteresis: 0.15   # keep the path while it is free unless one is 15 % shorter
+
+/**/recovery_node:
+  ros__parameters:
+    recovery_manager:
+      plugin: easynav_recovery/DummyRecoveryManager

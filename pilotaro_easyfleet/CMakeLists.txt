@@ -42,6 +42,8 @@ find_package(easyfleet_core REQUIRED)
 find_package(easyfleet_interfaces REQUIRED)
 find_package(easyfleet_bt_nodes REQUIRED)
 find_package(pilotaro_easyfleet_interfaces REQUIRED)
+find_package(easynav_system REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # Autopilot interface shared by the capabilities and the drone BT nodes
 add_library(${PROJECT_NAME} SHARED
@@ -97,6 +99,21 @@ target_link_libraries(pilotaro_mission_bt_nodes PUBLIC
 )
 target_compile_definitions(pilotaro_mission_bt_nodes PRIVATE BT_PLUGIN_EXPORT)
 
+# BT.CPP plugin with the EasyNav transit (navigate_easynav.xml), loaded by the capabilities
+# started by drone_capabilities_easynav.launch.py
+add_library(pilotaro_easynav_bt_nodes SHARED
+  src/${PROJECT_NAME}/bt_nodes/EasyNavNodes.cpp
+)
+target_link_libraries(pilotaro_easynav_bt_nodes PUBLIC
+  ${PROJECT_NAME}
+  easynav_system::easynav_system
+)
+target_compile_definitions(pilotaro_easynav_bt_nodes PRIVATE BT_PLUGIN_EXPORT)
+
+# Makes the NavMap of the EasyNav transit (a plane below the cruise altitude) when
+# drone_capabilities_easynav.launch.py starts
+install(PROGRAMS scripts/make_plane_navmap.py DESTINATION lib/${PROJECT_NAME})
+
 add_executable(pilotaro_robot_node src/pilotaro_robot_main.cpp)
 target_link_libraries(pilotaro_robot_node ${PROJECT_NAME} ${lifecycle_msgs_TARGETS})
 
@@ -112,6 +129,7 @@ install(TARGETS
   ${PROJECT_NAME}
   pilotaro_drone_bt_nodes
   pilotaro_mission_bt_nodes
+  pilotaro_easynav_bt_nodes
   EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib
@@ -136,6 +154,7 @@ if(BUILD_TESTING)
   target_compile_definitions(test_bt_trees PRIVATE
     DRONE_BT_NODES="$<TARGET_FILE:pilotaro_drone_bt_nodes>"
     MISSION_BT_NODES="$<TARGET_FILE:pilotaro_mission_bt_nodes>"
+    EASYNAV_BT_NODES="$<TARGET_FILE:pilotaro_easynav_bt_nodes>"
     TREES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/behavior_trees")
 endif()
 

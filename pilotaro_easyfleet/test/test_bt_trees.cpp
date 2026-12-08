@@ -18,7 +18,7 @@
 #include <memory>
 #include <string>
 
-#include "ament_index_cpp/get_package_prefix.hpp"
+#include "pilotaro_easyfleet/PackageShare.hpp"
 #include "behaviortree_cpp/bt_factory.h"
 #include "rclcpp/rclcpp.hpp"
 
@@ -43,8 +43,9 @@ protected:
 
   void expect_builds(BT::BehaviorTreeFactory & factory, const std::string & tree)
   {
-    EXPECT_NO_THROW(factory.createTreeFromFile(std::string(TREES_DIR) + "/" + tree, blackboard_))
-      << tree;
+    EXPECT_NO_THROW(
+      [[maybe_unused]] auto built =
+      factory.createTreeFromFile(std::string(TREES_DIR) + "/" + tree, blackboard_)) << tree;
   }
 
   rclcpp::Node::SharedPtr node_;
@@ -62,14 +63,23 @@ TEST_F(TreesTest, CapabilityTreesBuild)
   }
 }
 
+TEST_F(TreesTest, EasyNavTreeBuilds)
+{
+  BT::BehaviorTreeFactory factory;
+  factory.registerFromPlugin(DRONE_BT_NODES);
+  factory.registerFromPlugin(EASYNAV_BT_NODES);
+  expect_builds(factory, "navigate_easynav.xml");
+}
+
 TEST_F(TreesTest, MissionTreeBuilds)
 {
   BT::BehaviorTreeFactory factory;
   factory.registerFromPlugin(MISSION_BT_NODES);
   factory.registerFromPlugin(
-    ament_index_cpp::get_package_prefix("easyfleet_bt_nodes") +
-    "/lib/libeasyfleet_capability_bt_nodes.so");
+    (pilotaro_easyfleet::get_package_prefix_path("easyfleet_bt_nodes") /
+    "lib" / "libeasyfleet_capability_bt_nodes.so").string());
   expect_builds(factory, "disaster_photo_mission.xml");
+  expect_builds(factory, "disaster_photo_mission_easynav.xml");
 }
 
 TEST_F(TreesTest, IsModeFailsWithoutAutopilot)

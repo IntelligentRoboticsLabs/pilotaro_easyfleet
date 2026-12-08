@@ -19,8 +19,8 @@ four victims, takes a picture of each one with the downward camera, comes back a
 
 ## Requirements
 
-- Ubuntu 24.04 with ROS 2 Jazzy (`ros-jazzy-desktop`) and Gazebo Harmonic, the Gazebo version
-  paired with Jazzy (`ros-jazzy-ros-gz`).
+- ROS 2 Rolling (`ros-rolling-desktop`) and the Gazebo version paired with it
+  (`ros-rolling-ros-gz`). The sources of `thirdparty.repos` are their `rolling` branches.
 - Build tools: `sudo apt install python3-vcstool python3-colcon-common-extensions python3-rosdep`
 - An internet connection the first time: the world and the x500 download their models from
   Gazebo Fuel (they are cached in `~/.gz/fuel` afterwards).
@@ -38,29 +38,37 @@ The commands below use `~/fleet_ws` as the workspace; any folder works.
    cd ~/fleet_ws
    ```
 
-2. Download pilotaro, the disaster worlds and EasyFleet:
+2. Download pilotaro, the disaster worlds, EasyFleet and EasyNav:
 
    ```bash
    vcs import src < src/pilotaro_easyfleet/thirdparty.repos
    ```
 
-   This creates `src/pilotaro`, `src/disaster_world` and `src/ThirdParty/EasyFleet`.
+   This creates `src/pilotaro`, `src/disaster_world` and, in `src/ThirdParty`, `EasyFleet`,
+   `EasyNavigation`, `easynav_plugins`, `NavMap` and `yaets`.
 
-3. Install the system dependencies. Only the packages that are used are listed: EasyFleet also
-   contains EasyNav packages that this example does not need.
+3. Install the system dependencies. Only the packages that are used are listed: EasyFleet and
+   easynav_plugins contain packages that this example does not need.
 
    ```bash
-   source /opt/ros/jazzy/setup.bash
+   source /opt/ros/rolling/setup.bash
    sudo rosdep init   # only once per computer; skip it if it says it is already initialized
    rosdep update
    rosdep install -y --ignore-src --from-paths \
      src/pilotaro_easyfleet src/pilotaro src/disaster_world \
      src/ThirdParty/EasyFleet/easyfleet_core src/ThirdParty/EasyFleet/easyfleet_interfaces \
-     src/ThirdParty/EasyFleet/easyfleet_bt_nodes src/ThirdParty/EasyFleet/easyfleet_tools
+     src/ThirdParty/EasyFleet/easyfleet_bt_nodes src/ThirdParty/EasyFleet/easyfleet_tools \
+     src/ThirdParty/EasyNavigation src/ThirdParty/yaets \
+     src/ThirdParty/easynav_plugins/common/easynav_simple_common \
+     src/ThirdParty/easynav_plugins/maps_managers/easynav_navmap_maps_manager \
+     src/ThirdParty/easynav_plugins/planners/easynav_navmap_planner \
+     src/ThirdParty/easynav_plugins/controllers/easynav_simple_controller \
+     src/ThirdParty/NavMap/navmap_core src/ThirdParty/NavMap/navmap_ros \
+     src/ThirdParty/NavMap/navmap_ros_interfaces src/ThirdParty/NavMap/navmap_tools
    ```
 
-4. Build. `--packages-up-to` builds pilotaro_easyfleet and everything it depends on, and skips
-   the EasyNav packages. `--metas` applies [`colcon.meta`](colcon.meta), which builds the
+4. Build. `--packages-up-to` builds pilotaro_easyfleet and everything it depends on, EasyNav
+   and its NavMap plugins included, and skips the rest. `--metas` applies [`colcon.meta`](colcon.meta), which builds the
    EasyFleet packages without their tests:
 
    ```bash
@@ -68,7 +76,7 @@ The commands below use `~/fleet_ws` as the workspace; any folder works.
      --packages-up-to pilotaro_easyfleet
    ```
 
-   It ends with `Summary: 17 packages finished`.
+   It ends with `Summary: 36 packages finished`.
 
 ## Run the mission
 
@@ -124,6 +132,31 @@ The drone is back at the start point, `DISARMED`, and the pictures are in
 
 To run it again, keep terminals 1 and 2 running and launch the mission again.
 
+## Run the mission with EasyNav
+
+A different mission, at low altitude, with EasyNav as the navigation backend: the drone flies
+through the town at 10 m over the ground, EasyNav plans the route on a NavMap and avoids the
+buildings that the Ouster OS1-32 lidar of the x500 sees, and pilotaro flies it in OFFBOARD
+mode with velocity setpoints. The drone only climbs to 50 m over each victim to take its
+picture, comes down to 10 m and goes on. Terminal 1 is the same; terminals 2 and 3 change:
+
+```bash
+# Terminal 2
+ros2 launch pilotaro_easyfleet drone_capabilities_easynav.launch.py
+# Terminal 3
+ros2 launch pilotaro_easyfleet mission.launch.py \
+  mission_tree:=$(ros2 pkg prefix pilotaro_easyfleet)/share/pilotaro_easyfleet/behavior_trees/disaster_photo_mission_easynav.xml
+```
+
+Another cruise altitude: `drone_capabilities_easynav.launch.py cruise_altitude:=20.0`
+(absolute z; the ground of the town is at 4.6). It takes about 9 minutes. The pictures are named `<n>_<victim>_50m_camera_down_<time>.png`. The low altitude mission is
+in
+[`capabilities_easynav_params.yaml`](pilotaro_easyfleet/config/x500/capabilities_easynav_params.yaml)
+and EasyNav in
+[`easynav_params.yaml`](pilotaro_easyfleet/config/x500/easynav_params.yaml); the
+[package README](pilotaro_easyfleet/README.md#navigation-with-easynav-option-b) explains
+how it is connected to pilotaro.
+
 ## Use the capabilities by hand
 
 With terminals 1 and 2 running, each capability is an action that can be called directly:
@@ -166,9 +199,10 @@ The architecture, the BT nodes and the configuration are described in the
 
 | Problem | Cause and fix |
 | --- | --- |
-| `rosdep` wants to install `ros-jazzy-easynav-*` packages | `--from-paths` includes all of `src` or of `src/ThirdParty/EasyFleet`. They are not needed: use the list of step 3. |
+| `rosdep` wants to install `ros-rolling-easynav-*` packages | Their sources are in `src/ThirdParty`, so with `--ignore-src` it should not. Check that `vcs import` downloaded every repository of step 2. |
 | `easyfleet_core` fails with `Target "test_..." links to: GTest::gtest but the target was not found` | The build ran without `--metas src/pilotaro_easyfleet/colcon.meta`. Run the command of step 4. |
-| `colcon build` fails in `easyfleet_easynav_*` or `easyfleet_navigation_manager` | A plain `colcon build` builds the EasyNav packages too. Use `--packages-up-to pilotaro_easyfleet`. |
+| `colcon build` fails in `easyfleet_easynav_*` or `easyfleet_navigation_manager` | A plain `colcon build` builds packages this example does not need. Use `--packages-up-to pilotaro_easyfleet`. |
+| With EasyNav, `EasyNavTransit: EasyNav is not running in this namespace` | EasyNav did not start, or runs in another namespace. Use `drone_capabilities_easynav.launch.py`, which starts it in the robot namespace. |
 | `vcs import` fails with `Permission denied (publickey)` | Your git configuration rewrites `https://github.com/` to SSH (`url.<...>.insteadOf`). Add an SSH key to GitHub or remove that rewrite. |
 | Gazebo stays loading the first time | It is downloading the Fuel models; wait. Later launches use `~/.gz/fuel`. |
 | The mission fails at the first step | The simulation was not ready yet. Wait for `DISARMED` on `/x500/mode` and launch the mission again. |

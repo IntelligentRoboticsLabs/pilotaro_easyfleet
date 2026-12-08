@@ -1,7 +1,7 @@
 {
   "name": "navigation",
   "display_name": "Fly to a 3D waypoint",
-  "description": "Flies the drone to a named waypoint (parameters_json {\"goal_id\": \"<id>\"}, what CallNavigation sends) or to target_pose. Unlike the EasyNav backend, z is honoured. The tree (behavior_trees/navigate.xml) climbs in place to the cruise altitude, flies over the goal, descends to it and loiters.",
+  "description": "Flies the drone to a named waypoint (parameters_json {\"goal_id\": \"<id>\"}, what CallNavigation sends) or to target_pose. Unlike the EasyNav backend, z is honoured. The tree climbs in place to the cruise altitude, flies over the goal, descends to it and loiters. The transit is a direct position setpoint (behavior_trees/navigate.xml, drone_capabilities.launch.py) or planned and controlled by EasyNav with velocity setpoints (behavior_trees/navigate_easynav.xml, drone_capabilities_easynav.launch.py).",
   "action": {
     "name": "/x500/navigation",
     "type": "easyfleet_interfaces/action/Navigation",
@@ -21,7 +21,8 @@
   },
   "requirements": [
     "The drone is flying (flight/takeoff).",
-    "pilotaro accepts offboard/pose setpoints."
+    "pilotaro accepts offboard/pose setpoints (and offboard/twist with EasyNav).",
+    "With navigate_easynav.xml: EasyNav runs in the robot namespace."
   ],
   "effects": [
     "The drone hovers at the goal (LOITER)."

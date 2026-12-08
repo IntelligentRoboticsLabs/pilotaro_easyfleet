@@ -54,11 +54,14 @@ int main(int argc, char ** argv)
   }
   BT::StdCoutLogger logger(tree);
 
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+
   RCLCPP_INFO(node->get_logger(), "Running %s for robot '%s'", mission_tree.c_str(), robot.c_str());
   rclcpp::Rate rate(tick_rate_hz);
   BT::NodeStatus status = BT::NodeStatus::RUNNING;
   while (rclcpp::ok() && status == BT::NodeStatus::RUNNING) {
-    rclcpp::spin_some(node);
+    executor.spin_some();
     status = tree.tickOnce();
     rate.sleep();
   }

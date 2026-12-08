@@ -6,9 +6,12 @@
 `ThirdParty/easyfleet_example_deployments`): a capability is an action server that, for each
 goal, builds and runs a BT whose nodes are plugins loaded by path.
 
-Navigation is direct (option A): 3D position setpoints sent to pilotaro, without EasyNav. It
-is ready to move to option B (EasyNav on the plane at a fixed altitude) by replacing the
-transit node of the navigation tree.
+The navigation has two backends, each one with its own launch file:
+
+- Option A, direct (`drone_capabilities.launch.py`): 3D position setpoints sent to pilotaro.
+- Option B, EasyNav (`drone_capabilities_easynav.launch.py`): EasyNav plans and controls the
+  transit on the plane of the cruise altitude and pilotaro flies it in OFFBOARD mode with
+  velocity setpoints. See [Navigation with EasyNav](#navigation-with-easynav-option-b).
 
 ## Quick start
 
@@ -20,6 +23,8 @@ source install/setup.bash
 ros2 launch pilotaro_gazebo disaster.launch.py            # headless:=true without GUI
 # 2. Drone capabilities (flight, navigation, imaging) in /x500
 ros2 launch pilotaro_easyfleet drone_capabilities.launch.py output_dir:=$PWD/pilotaro_photos
+#    or, with EasyNav as the navigation backend (option B):
+ros2 launch pilotaro_easyfleet drone_capabilities_easynav.launch.py output_dir:=$PWD/pilotaro_photos
 # 3. Mission: a tree that calls the capabilities
 ros2 launch pilotaro_easyfleet mission.launch.py
 ```
@@ -66,7 +71,8 @@ pilotaro_mission_node                   pilotaro_robot_node
 | `imaging` | `pilotaro_easyfleet_interfaces/Imaging` | `camera`, `label` → `image_path`, `pose`, `fix` | `take_picture.xml` |
 
 `navigation` uses the standard EasyFleet action, so the `CallNavigation` of
-`easyfleet_bt_nodes` works unchanged. Unlike the EasyNav backend, it honours z.
+`easyfleet_bt_nodes` works unchanged. Unlike the EasyNav backend of EasyFleet, it honours z with
+both options.
 
 ### Drone BT nodes (`libpilotaro_drone_bt_nodes.so`)
 
@@ -77,6 +83,13 @@ pilotaro_mission_node                   pilotaro_robot_node
 | `IsMode`, `WaitForMode` | Check / wait for the autopilot mode (`mode="LOITER\|OFFBOARD"`). |
 | `FlyTo` | Sends `goal` as setpoint until it is held (`tolerance`, `max_speed`). Enters offboard by itself. `use_goal_xy="false"` keeps the current xy and `altitude` replaces the z. |
 | `TakePicture` | Saves as PNG the first image of `camera` newer than its start. Outputs `image_path`, `pose`, `fix`. |
+
+`EasyNavTransit` is in its own plugin, `libpilotaro_easynav_bt_nodes.so`, loaded only by
+`drone_capabilities_easynav.launch.py`:
+
+| Node | What it does |
+| --- | --- |
+| `EasyNavTransit` | Sends the xy of `goal` to EasyNav (GoalManagerClient, frame `frame_id`, default the odometry frame) and turns its `cmd_vel` (body frame unicycle) into `offboard/twist` (world frame), holding `altitude` with a vertical velocity (`altitude_gain`, `max_vertical_speed`). Enters offboard by itself. SUCCESS when EasyNav finishes the goal; on halt it cancels it. |
 
 The nodes take the `DroneLink` from the blackboard (`drone`). They do not spin: the capability
 spins its internal node and ticks the tree from the same thread.
@@ -98,14 +111,65 @@ the blackboard.
 - `bt_plugins` and `imaging.output_dir` are set by the launch files (they depend on install
   or user paths).
 
-## Moving to option B
+## Navigation with EasyNav (option B)
 
-The tree [behavior_trees/navigate.xml](behavior_trees/navigate.xml) is `climb → transit →
-descend → Loiter`. To use EasyNav, replace the transit `FlyTo` with a node that sends the goal
-to EasyNav (for example the `Navigate` of `easyfleet_easynav_navigation`) and an adapter that
-turns its `cmd_vel` (body frame, unicycle) into `offboard/twist` (world frame) while holding
-the altitude. The capabilities and the mission do not change.
+`drone_capabilities_easynav.launch.py` starts the same capabilities with
+`navigation.tree: behavior_trees/navigate_easynav.xml` and the low altitude mission of
+[config/x500/capabilities_easynav_params.yaml](config/x500/capabilities_easynav_params.yaml),
+plus EasyNav (`easynav_system system_main`) in the robot namespace with
+[config/x500/easynav_params.yaml](config/x500/easynav_params.yaml). The drone flies through the
+town at 10 m over the ground (z = 14.6) and only climbs to 50 m (z = 54.6) over each victim to
+take its picture: run it with `behavior_trees/disaster_photo_mission_easynav.xml`.
+
+```text
+navigate_easynav.xml: FlyTo to cruise ─▶ EasyNavTransit ─▶ FlyTo to the waypoint ─▶ Loiter
+  (climb or descend in place)  │  ▲                          (50 m over the victim)
+                   easynav_control    │  │ cmd_vel (vx, wz, body frame)
+                   (goal x500/odom)   ▼  │
+                                  EasyNav (/x500)                 offboard/twist (world frame,
+                                  sensors: odometry ──▶ robot_pose   vz holds the altitude)
+                                           os1/points (Ouster)    ──────────────────▶ pilotaro
+                                  NavMapMapsManager (ObstaclesFilter, InflationFilter),
+                                  NavMap AStarPlanner, SimpleController
+```
+
+- Localization: the ground truth odometry of the drone goes straight into `robot_pose`
+  through an odometry sensor of EasyNav; there is no localizer plugin. EasyNav's map frame
+  is the odometry frame (`x500/odom`), so goals and odometry need no conversion.
+- Map: a NavMap that is a horizontal plane `plane_clearance` (2.5 m) below the cruise
+  altitude, 1 m triangles from (-180, 780) to (20, 1020). The launch makes it when it starts,
+  with [scripts/make_plane_navmap.py](scripts/make_plane_navmap.py) (the plane as an
+  organized cloud, meshed by navmap_tools' `pointcloud_to_navmap`, in the frame
+  `<robot>/odom`), so the cruise altitude is set in one place: `navigation.cruise_altitude`
+  of `capabilities_easynav_params.yaml`, or `cruise_altitude:=` of the launch. The map is kept
+  in `~/.ros/pilotaro_easyfleet` (`$ROS_HOME`) as the package `pilotaro_easyfleet_maps` of an
+  ament prefix of its own, which EasyNav's maps manager finds, and reused while the altitude
+  does not change. Nothing about the buildings is known in advance.
+- Obstacles: the `ObstaclesFilter` takes the Ouster OS1-32 cloud (`/x500/os1/points`, an
+  ungrouped point sensor: the filter does not read grouped ones) and marks every point within
+  40 m that rises above the plane, so (at 10 m over the ground) walls, roofs higher than 7.5 m, trees and the water
+  towers are obstacles, and the ground and low roofs are not. They are remembered in log-odds
+  (`memory`), and the `InflationFilter` inflates them: closer than `inscribed_radius` (1.2 m)
+  is not traversable, and up to 5 m costs more. The A* replans at 2 Hz on that map.
+- Controller: SimpleController is a unicycle. `k_rot` is high (4.0) so that it slows down
+  while turning; with a low one the drone orbits the goal and never reaches it.
+- With another robot name, change the `x500/` frames of `easynav_params.yaml`; the frame of
+  the NavMap follows the `robot` argument of the launch.
+
+## Sensors of the x500
+
+Besides the IMU, barometer, magnetometer, GPS and the `camera_front` and `camera_down` cameras,
+the x500 of pilotaro_description carries (xacro argument `perception`, true by default):
+
+| Sensor | Model | Topics |
+| --- | --- | --- |
+| 3D lidar on top | Ouster OS1-32: 32 beams over 45°, 1024 points per turn, 10 Hz, 0.5-120 m, 447 g | `/x500/os1/points` (PointCloud2), `/x500/os1/scan` |
+| RGB-D camera looking forward | Intel RealSense D435i: depth 87° at 424 x 240 and 15 Hz, 0.2-10 m; color 69° at 1280 x 720 and 15 Hz; IMU at 200 Hz; 72 g | `/x500/d435i/color/{image,camera_info}`, `/x500/d435i/depth/{image,camera_info,points}`, `/x500/d435i/imu` |
+
+EasyNav uses only the lidar. The masses are in the vehicle parameters of pilotaro
+(`pilotaro_description/config/x500.params.yaml`, 2.63 kg).
 
 ## License
+
 
 [Apache License 2.0](../LICENSE), Copyright 2026 Juan S. Cely G. and Intelligent Robotics Lab, Universidad Rey Juan Carlos.

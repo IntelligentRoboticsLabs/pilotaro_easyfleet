@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-#include "ament_index_cpp/get_package_share_directory.hpp"
+#include "pilotaro_easyfleet/PackageShare.hpp"
 #include "behaviortree_cpp/bt_factory.h"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/lifecycle_node.hpp"
@@ -106,7 +106,7 @@ protected:
     if (path.empty() || std::filesystem::path(path).is_absolute()) {
       return path;
     }
-    return (std::filesystem::path(ament_index_cpp::get_package_share_directory("pilotaro_easyfleet")) /
+    return (pilotaro_easyfleet::get_package_share_path("pilotaro_easyfleet") /
            path).string();
   }
 

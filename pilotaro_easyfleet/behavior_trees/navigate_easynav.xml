@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!--
+  Copyright 2026 Juan S. Cely G.
+  Copyright 2026 Intelligent Robotics Lab, Universidad Rey Juan Carlos
+  Licensed under the Apache License, Version 2.0
+
+  navigation with EasyNav (option B): climb in place to the cruise altitude, let EasyNav plan
+  and control the transit on the plane of the cruise altitude (its cmd_vel becomes
+  offboard/twist), descend to the goal and hold it. "goal" and "cruise_altitude" come from
+  the navigation capability. Needs EasyNav running in the robot namespace
+  (launch/drone_capabilities_easynav.launch.py).
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <FlyTo name="climb" goal="{goal}" use_goal_xy="false" altitude="{cruise_altitude}"/>
+      <EasyNavTransit name="transit" goal="{goal}" altitude="{cruise_altitude}"/>
+      <FlyTo name="descend" goal="{goal}"/>
+      <Loiter/>
+    </Sequence>
+  </BehaviorTree>
+</root>
