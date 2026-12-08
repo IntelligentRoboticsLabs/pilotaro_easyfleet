@@ -1,8 +1,0 @@
-{
-  "names": {
-    "easyfleet_core": {"cmake-args": ["-DBUILD_TESTING=OFF"]},
-    "easyfleet_mission_manager": {"cmake-args": ["-DBUILD_TESTING=OFF"]},
-    "easyfleet_navigation_manager": {"cmake-args": ["-DBUILD_TESTING=OFF"]},
-    "easyfleet_easynav_navigation": {"cmake-args": ["-DBUILD_TESTING=OFF"]}
-  }
-}

@@ -15,7 +15,6 @@ four victims, takes a picture of each one with the downward camera, comes back a
 | [`pilotaro_easyfleet_interfaces/`](pilotaro_easyfleet_interfaces) | `Flight` and `Imaging` actions. |
 | [`thirdparty.repos`](thirdparty.repos) | The other sources it needs: pilotaro, disaster_world and EasyFleet. |
 | [`LICENSE`](LICENSE) | Apache License 2.0. |
-| [`colcon.meta`](colcon.meta) | Build options: turns off the tests of the EasyFleet packages, which do not configure in a new workspace. |
 
 ## Requirements
 
@@ -68,12 +67,10 @@ The commands below use `~/fleet_ws` as the workspace; any folder works.
    ```
 
 4. Build. `--packages-up-to` builds pilotaro_easyfleet and everything it depends on, EasyNav
-   and its NavMap plugins included, and skips the rest. `--metas` applies [`colcon.meta`](colcon.meta), which builds the
-   EasyFleet packages without their tests:
+   and its NavMap plugins included, and skips the rest:
 
    ```bash
-   colcon build --symlink-install --metas src/pilotaro_easyfleet/colcon.meta \
-     --packages-up-to pilotaro_easyfleet
+   colcon build --symlink-install --packages-up-to pilotaro_easyfleet
    ```
 
    It ends with `Summary: 36 packages finished`.
@@ -157,6 +154,24 @@ and EasyNav in
 [package README](pilotaro_easyfleet/README.md#navigation-with-easynav-option-b) explains
 how it is connected to pilotaro.
 
+### What the EasyNav navigation looks like
+
+A run of this mission in simulation (it ended with the four pictures). The chase camera
+clips show the phase, the height over the ground and the speed, and a minimap with what the
+lidar has seen (obstacles), the route EasyNav planned and the track flown.
+
+| Whole flight from above | |
+| --- | --- |
+| ![Top view of the whole flight](docs/easynav/top_map.gif) | The obstacle map grows with what the lidar sees; the dashed line is the route that EasyNav plans, and the drone goes around the buildings at 10 m. |
+
+| Take-off and first transit at 10 m | Going around a building block |
+| --- | --- |
+| ![Take-off](docs/easynav/1_despegue.gif) | ![Going around a block](docs/easynav/2_esquiva_bloque.gif) |
+| **Climb to 50 m for a picture, then back down** | **Between buildings** |
+| ![Picture at 50 m](docs/easynav/3_foto_50m.gif) | ![Between buildings](docs/easynav/4_entre_edificios.gif) |
+| **Back home and landing** | |
+| ![Landing](docs/easynav/5_aterrizaje.gif) | |
+
 ## Use the capabilities by hand
 
 With terminals 1 and 2 running, each capability is an action that can be called directly:
@@ -200,7 +215,6 @@ The architecture, the BT nodes and the configuration are described in the
 | Problem | Cause and fix |
 | --- | --- |
 | `rosdep` wants to install `ros-rolling-easynav-*` packages | Their sources are in `src/ThirdParty`, so with `--ignore-src` it should not. Check that `vcs import` downloaded every repository of step 2. |
-| `easyfleet_core` fails with `Target "test_..." links to: GTest::gtest but the target was not found` | The build ran without `--metas src/pilotaro_easyfleet/colcon.meta`. Run the command of step 4. |
 | `colcon build` fails in `easyfleet_easynav_*` or `easyfleet_navigation_manager` | A plain `colcon build` builds packages this example does not need. Use `--packages-up-to pilotaro_easyfleet`. |
 | With EasyNav, `EasyNavTransit: EasyNav is not running in this namespace` | EasyNav did not start, or runs in another namespace. Use `drone_capabilities_easynav.launch.py`, which starts it in the robot namespace. |
 | `vcs import` fails with `Permission denied (publickey)` | Your git configuration rewrites `https://github.com/` to SSH (`url.<...>.insteadOf`). Add an SSH key to GitHub or remove that rewrite. |

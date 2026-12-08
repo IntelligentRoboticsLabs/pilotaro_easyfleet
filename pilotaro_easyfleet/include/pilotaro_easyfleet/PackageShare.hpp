@@ -19,15 +19,8 @@
 #include <filesystem>
 #include <string>
 
-// Humble/Jazzy have get_package_share_directory(); Rolling only get_package_share_path()
-#if __has_include("ament_index_cpp/get_package_share_path.hpp")
+#include "ament_index_cpp/get_package_prefix.hpp"
 #include "ament_index_cpp/get_package_share_path.hpp"
-#include "ament_index_cpp/get_package_prefix.hpp"
-#define PILOTARO_EASYFLEET_AMENT_INDEX_PATH_API 1
-#else
-#include "ament_index_cpp/get_package_prefix.hpp"
-#include "ament_index_cpp/get_package_share_directory.hpp"
-#endif
 
 namespace pilotaro_easyfleet
 {
@@ -38,11 +31,7 @@ namespace pilotaro_easyfleet
  */
 inline std::filesystem::path get_package_share_path(const std::string & package_name)
 {
-#ifdef PILOTARO_EASYFLEET_AMENT_INDEX_PATH_API
   return ament_index_cpp::get_package_share_path(package_name);
-#else
-  return ament_index_cpp::get_package_share_directory(package_name);
-#endif
 }
 
 /**
@@ -51,13 +40,9 @@ inline std::filesystem::path get_package_share_path(const std::string & package_
  */
 inline std::filesystem::path get_package_prefix_path(const std::string & package_name)
 {
-#ifdef PILOTARO_EASYFLEET_AMENT_INDEX_PATH_API
   std::filesystem::path prefix;
   ament_index_cpp::get_package_prefix(package_name, prefix);
   return prefix;
-#else
-  return ament_index_cpp::get_package_prefix(package_name);
-#endif
 }
 
 }  // namespace pilotaro_easyfleet
