@@ -61,7 +61,7 @@ The commands below use `~/fleet_ws` as the workspace; any folder works.
      src/ThirdParty/easynav_plugins/common/easynav_simple_common \
      src/ThirdParty/easynav_plugins/maps_managers/easynav_navmap_maps_manager \
      src/ThirdParty/easynav_plugins/planners/easynav_navmap_planner \
-     src/ThirdParty/easynav_plugins/controllers/easynav_simple_controller \
+     src/ThirdParty/easynav_plugins/controllers/easynav_mpc_controller \
      src/ThirdParty/NavMap/navmap_core src/ThirdParty/NavMap/navmap_ros \
      src/ThirdParty/NavMap/navmap_ros_interfaces src/ThirdParty/NavMap/navmap_tools
    ```
@@ -146,7 +146,7 @@ ros2 launch pilotaro_easyfleet mission.launch.py \
 ```
 
 Another cruise altitude: `drone_capabilities_easynav.launch.py cruise_altitude:=20.0`
-(absolute z; the ground of the town is at 4.6). It takes about 9 minutes. The pictures are named `<n>_<victim>_50m_camera_down_<time>.png`. The low altitude mission is
+(absolute z; the ground of the town is at 4.6). It takes about 7 minutes. The pictures are named `<n>_<victim>_50m_camera_down_<time>.png`. The low altitude mission is
 in
 [`capabilities_easynav_params.yaml`](pilotaro_easyfleet/config/x500/capabilities_easynav_params.yaml)
 and EasyNav in
@@ -156,7 +156,8 @@ how it is connected to pilotaro.
 
 ### What the EasyNav navigation looks like
 
-A run of this mission in simulation (it ended with the four pictures). The chase camera
+A run of this mission in simulation with the MPC controller of EasyNav (it ended with the four
+pictures, in about 7 minutes). The chase camera
 clips show the phase, the height over the ground and the speed, and a minimap with what the
 lidar has seen (obstacles), the route EasyNav planned and the track flown.
 

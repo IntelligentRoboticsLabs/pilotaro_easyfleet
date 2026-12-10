@@ -59,10 +59,10 @@
 
 /**/controller_node:
   ros__parameters:
-    controller_types: [simple]
+    controller_types: [mpc]
     use_cmd_vel_stamped: false  # geometry_msgs/Twist on <robot>/cmd_vel
     cmd_timeout: 0.5
-    robot_limits:
+    robot_limits:               # the MPC takes its speed and acceleration limits from here
       max_linear_vel: 3.0
       min_linear_vel: 0.0
       max_angular_vel: 1.0
@@ -70,15 +70,37 @@
       max_linear_decel: 2.0
       max_angular_acc: 1.0
       max_angular_decel: 2.0
-    simple:
-      plugin: easynav_simple_controller/SimpleController
-      rt_freq: 30.0
-      look_ahead_dist: 3.0
-      tolerance_dist: 0.5
-      final_goal_angle_tolerance: 3.15
-      # vlin = linear_kp * distance - k_rot * |vrot|: a high k_rot slows down while turning.
-      # With a low one the unicycle orbits the goal (radius vlin / vrot) and never reaches it.
-      k_rot: 4.0
+    mpc:
+      plugin: easynav_mpc_controller/MPCController
+      rt_freq: 20.0
+      # Unicycle (vx, wz): EasyNavTransit turns it into offboard/twist and holds the altitude.
+      motion_model: diff
+      horizon_steps: 25
+      dt: 0.1                   # 2.5 s ahead: 7.5 m at 3 m/s
+      time_constant: 0.4        # PX4 follows the velocity setpoint with a lag
+      latency: 0.1
+      weight_xy: 10.0
+      weight_yaw: 2.0
+      terminal_factor: 5.0
+      near_weight: 0.5          # less weaving around the path
+      weight_linear_vel: 0.5
+      weight_angular_vel: 0.2
+      weight_linear_rate: 1.0
+      weight_angular_rate: 2.0
+      max_lateral_acc: 1.5      # m/s^2 in curves
+      approach_speed: 0.3
+      curvature_window: 2.0     # the A* path zigzags on the 1 m triangles of the NavMap
+      # Obstacles: the Ouster points between min_height and robot_geometry.height (drone
+      # frame), within obstacle_range or what the horizon covers. The ground and the low
+      # roofs are well below; the walls at the cruise altitude are in.
+      obstacle_range: 8.0
+      safety_margin: 0.3
+      min_height: -0.5
+      # Goal: 1 m like position_tolerance of system_node, and no final alignment (the yaw is
+      # set by the FlyTo after the transit).
+      xy_goal_tolerance: 1.0
+      yaw_goal_tolerance: 3.2
+      rotate_to_heading_angle: 0.785
 
 /**/sensors_node:
   ros__parameters:

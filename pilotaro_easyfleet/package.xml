@@ -52,7 +52,7 @@
   <exec_depend>rclpy</exec_depend>
   <exec_depend>easynav_navmap_maps_manager</exec_depend>
   <exec_depend>easynav_navmap_planner</exec_depend>
-  <exec_depend>easynav_simple_controller</exec_depend>
+  <exec_depend>easynav_mpc_controller</exec_depend>
   <exec_depend>easynav_recovery</exec_depend>
 
   <test_depend>ament_cmake_gtest</test_depend>

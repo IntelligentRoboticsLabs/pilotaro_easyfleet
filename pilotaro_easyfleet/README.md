@@ -130,7 +130,7 @@ navigate_easynav.xml: FlyTo to cruise ─▶ EasyNavTransit ─▶ FlyTo to the 
                                   sensors: odometry ──▶ robot_pose   vz holds the altitude)
                                            os1/points (Ouster)    ──────────────────▶ pilotaro
                                   NavMapMapsManager (ObstaclesFilter, InflationFilter),
-                                  NavMap AStarPlanner, SimpleController
+                                  NavMap AStarPlanner, MPCController
 ```
 
 - Localization: the ground truth odometry of the drone goes straight into `robot_pose`
@@ -151,8 +151,13 @@ navigate_easynav.xml: FlyTo to cruise ─▶ EasyNavTransit ─▶ FlyTo to the 
   towers are obstacles, and the ground and low roofs are not. They are remembered in log-odds
   (`memory`), and the `InflationFilter` inflates them: closer than `inscribed_radius` (1.2 m)
   is not traversable, and up to 5 m costs more. The A* replans at 2 Hz on that map.
-- Controller: SimpleController is a unicycle. `k_rot` is high (4.0) so that it slows down
-  while turning; with a low one the drone orbits the goal and never reaches it.
+- Controller: MPCController, a unicycle model (`motion_model: diff`, vx and wz) with a 2.5 s
+  horizon (25 steps of 0.1 s). It models the lag of PX4 behind the velocity setpoint
+  (`time_constant` 0.4 s, `latency` 0.1 s), slows down in curves (`max_lateral_acc`
+  1.5 m/s²) and takes the Ouster points at the drone's height (from 0.5 m below to
+  `robot_geometry.height` above) as constraints, with a 0.3 m margin. Its speed and
+  acceleration limits are the `robot_limits` of `controller_node`. The goal tolerance is
+  1 m and the yaw is free: the FlyTo after the transit sets it.
 - With another robot name, change the `x500/` frames of `easynav_params.yaml`; the frame of
   the NavMap follows the `robot` argument of the launch.
 
